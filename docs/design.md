@@ -47,11 +47,11 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 Built                                   Sign out
 This week     Workouts 2 of 3   Cardio 1 of 2
               M  T  W  T  F  S  S   (✓ on days done)
+[ Edit Workout Plan ]
 Today, Thursday: Lifting · Upper body
   Bench press   3 × 10   [ 95 ] lb   [✓ Done]
   Rows          3 × 12   [    ] lb   [  Done]
   Cardio: Walk 30 min    [✓ Cardio done today]
-[ Edit Workout Plan ]
 ```
 Edit Workout Plan opens a full-screen panel on the same page, with Save and Cancel.
 Base text is 18px, buttons and checkboxes are 48px or larger, contrast is high, and every button has words.
