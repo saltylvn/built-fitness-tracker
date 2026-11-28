@@ -16,16 +16,12 @@ export default function TodayCard({
   day,
   log,
   lastWeights,
-  priorityLifts,
-  priorityBests,
   cardioDone,
 }: {
   today: string;
   day: DayPlan;
   log: TodayLog;
   lastWeights: Record<string, number>;
-  priorityLifts: string[];
-  priorityBests: Record<string, number>;
   cardioDone: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -67,25 +63,6 @@ export default function TodayCard({
         <h2 id="today-title" className="text-xl font-semibold">Today, {weekdayName(today)}</h2>
         <p className="text-lg text-ink-2">{title || "Rest day. Enjoy it."}</p>
       </div>
-
-      {day.lift && priorityLifts.length > 0 && (
-        <div aria-labelledby="priority-title" className="space-y-2">
-          <h3 id="priority-title" className="label">Priority lifts</h3>
-          <ul className="space-y-2">
-            {priorityLifts.map((name) => (
-              <li key={name} className="flex items-center justify-between gap-3 rounded-lg border border-line-strong px-3 py-2">
-                <span className="min-w-0 truncate font-semibold">
-                  <span aria-hidden className="text-accent-ink">★ </span>
-                  {name}
-                </span>
-                <span className="shrink-0 font-semibold text-accent-ink">
-                  {priorityBests[name] !== undefined ? `Best ${formatWeight(priorityBests[name])} lb` : "No best yet"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       {day.lift && day.exercises.length === 0 && (
         <p className="text-ink-2">No exercises yet. Tap <b>Edit Workout Plan</b> to add some.</p>
