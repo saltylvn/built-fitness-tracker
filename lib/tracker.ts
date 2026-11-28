@@ -1,6 +1,7 @@
 import "server-only";
 import { pool } from "./db";
 import type { CardioKind } from "./cardio";
+import type { Equipment } from "./equipment";
 import { DEFAULT_GOALS, defaultPlan, emptyDay } from "./defaults";
 import type { CardioLogInput, ExerciseLogInput, Plan } from "./schemas";
 import { cleanPriorityLifts } from "./priorityLifts";
@@ -8,7 +9,7 @@ import { isoWeekday, weekDates, weekProgress, type WeekProgress } from "./week";
 
 // The data access layer: every query takes the signed-in user's id and is scoped to it.
 
-export type TodayLog = Record<string, { weight: number | null; done: boolean }>;
+export type TodayLog = Record<string, { weight: number | null; reps: number | null; done: boolean }>;
 
 export type TrackerData = {
   today: string;
@@ -18,13 +19,15 @@ export type TrackerData = {
   cardioDoneToday: boolean;
   /** The most recent weight logged before today, by exercise name. */
   lastWeights: Record<string, number>;
+  /** The reps logged with that most recent weight, when there were any. */
+  lastReps: Record<string, number>;
   /** The heaviest weight ever logged for each priority lift (missing = none yet). */
   priorityBests: Record<string, number>;
 };
 
 type GoalsRow = { workout_days: number; cardio_days: number; priority_lifts: string[] };
 type DayRow = { weekday: number; lift: boolean; cardio: boolean; lift_name: string | null; cardio_note: string | null; cardio_kind: CardioKind | null; cardio_minutes: number | null };
-type ExerciseRow = { weekday: number; name: string; sets: number | null; reps: string | null };
+type ExerciseRow = { weekday: number; name: string; sets: number | null; reps: string | null; equipment: Equipment | null };
 
 /** Give a brand-new person the starter plan. Safe to run more than once. */
 async function ensureStarterPlan(userId: string): Promise<void> {
@@ -46,7 +49,7 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
       [userId],
     ),
     pool.query<ExerciseRow>(
-      "select weekday, name, sets, reps from plan_exercises where user_id = $1 order by weekday, position",
+      "select weekday, name, sets, reps, equipment from plan_exercises where user_id = $1 order by weekday, position",
       [userId],
     ),
     pool.query<{ d: string }>(
@@ -59,12 +62,12 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
        where user_id = $1 and done and log_date between $2 and $3`,
       [userId, week[0], week[6]],
     ),
-    pool.query<{ exercise_name: string; weight: string | null; done: boolean }>(
-      "select exercise_name, weight, done from exercise_logs where user_id = $1 and log_date = $2",
+    pool.query<{ exercise_name: string; weight: string | null; reps: number | null; done: boolean }>(
+      "select exercise_name, weight, reps, done from exercise_logs where user_id = $1 and log_date = $2",
       [userId, today],
     ),
-    pool.query<{ exercise_name: string; weight: string }>(
-      `select distinct on (exercise_name) exercise_name, weight from exercise_logs
+    pool.query<{ exercise_name: string; weight: string; reps: number | null }>(
+      `select distinct on (exercise_name) exercise_name, weight, reps from exercise_logs
        where user_id = $1 and log_date < $2 and weight is not null
        order by exercise_name, log_date desc`,
       [userId, today],
@@ -97,14 +100,14 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
     });
   }
   for (const row of exercises.rows) {
-    plan.days[row.weekday - 1].exercises.push({ name: row.name, sets: row.sets, reps: row.reps ?? "" });
+    plan.days[row.weekday - 1].exercises.push({ name: row.name, sets: row.sets, reps: row.reps ?? "", equipment: row.equipment });
   }
 
   plan.priorityLifts = cleanPriorityLifts(goals.rows[0]?.priority_lifts ?? [], plan.days);
 
   const todayLog: TodayLog = {};
   for (const row of todayLogs.rows) {
-    todayLog[row.exercise_name] = { weight: row.weight === null ? null : Number(row.weight), done: row.done };
+    todayLog[row.exercise_name] = { weight: row.weight === null ? null : Number(row.weight), reps: row.reps, done: row.done };
   }
   const cardioDates_ = cardioDates.rows.map((r) => r.d);
 
@@ -115,6 +118,7 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
     todayLog,
     cardioDoneToday: cardioDates_.includes(today),
     lastWeights: Object.fromEntries(lastLogs.rows.map((r) => [r.exercise_name, Number(r.weight)])),
+    lastReps: Object.fromEntries(lastLogs.rows.filter((r) => r.reps !== null).map((r) => [r.exercise_name, r.reps as number])),
     priorityBests: Object.fromEntries(bests.rows.map((r) => [r.exercise_name, Number(r.best)])),
   };
 }
@@ -152,8 +156,8 @@ export async function savePlan(userId: string, plan: Plan): Promise<void> {
     const rows = plan.days.flatMap((d) => d.exercises.map((e, position) => ({ ...e, weekday: d.weekday, position })));
     if (rows.length > 0) {
       await client.query(
-        `insert into plan_exercises (user_id, weekday, position, name, sets, reps)
-         select $1, * from unnest($2::smallint[], $3::smallint[], $4::text[], $5::smallint[], $6::text[])`,
+        `insert into plan_exercises (user_id, weekday, position, name, sets, reps, equipment)
+         select $1, * from unnest($2::smallint[], $3::smallint[], $4::text[], $5::smallint[], $6::text[], $7::text[])`,
         [
           userId,
           rows.map((r) => r.weekday),
@@ -161,6 +165,7 @@ export async function savePlan(userId: string, plan: Plan): Promise<void> {
           rows.map((r) => r.name),
           rows.map((r) => r.sets),
           rows.map((r) => r.reps || null),
+          rows.map((r) => r.equipment),
         ],
       );
     }
@@ -187,10 +192,10 @@ export async function isPlannedExercise(userId: string, weekday: number, name: s
 /** Save one exercise for a day. Repeating the same save leaves one row (idempotent). */
 export async function logExercise(userId: string, log: ExerciseLogInput): Promise<void> {
   await pool.query(
-    `insert into exercise_logs (user_id, log_date, exercise_name, weight, done) values ($1, $2, $3, $4, $5)
+    `insert into exercise_logs (user_id, log_date, exercise_name, weight, reps, done) values ($1, $2, $3, $4, $5, $6)
      on conflict (user_id, log_date, exercise_name) do update
-       set weight = excluded.weight, done = excluded.done, updated_at = now()`,
-    [userId, log.date, log.name, log.weight, log.done],
+       set weight = excluded.weight, reps = excluded.reps, done = excluded.done, updated_at = now()`,
+    [userId, log.date, log.name, log.weight, log.reps, log.done],
   );
 }
 

@@ -7,6 +7,7 @@ import { WEEKDAYS } from "@/lib/week";
 import { withCardio, withLifting } from "@/lib/defaults";
 import { CARDIO_KINDS, CARDIO_LABELS, DEFAULT_CARDIO_MINUTES, MINUTE_OPTIONS } from "@/lib/cardio";
 import WheelPicker from "./WheelPicker";
+import { EQUIPMENT, EQUIPMENT_LABELS } from "@/lib/equipment";
 import { cleanPriorityLifts, exerciseNames, MAX_PRIORITY_LIFTS, togglePriorityLift } from "@/lib/priorityLifts";
 
 function clonePlan(plan: Plan): Plan {
@@ -72,6 +73,30 @@ function DayEditor({ day, name, onChange }: { day: DayPlan; name: string; onChan
                   <span className="label">Exercise {i + 1}</span>
                   <input className="field" maxLength={60} placeholder="e.g. Leg press" value={exercise.name} onChange={(e) => setExercise(i, { name: e.target.value })} />
                 </label>
+                <div className="space-y-1">
+                  <span className="label" id={`equipment-${day.weekday}-${i}`}>Done with</span>
+                  <div role="radiogroup" aria-labelledby={`equipment-${day.weekday}-${i}`} className="grid grid-cols-2 gap-2">
+                    {EQUIPMENT.map((kind) => {
+                      const on = exercise.equipment === kind;
+                      return (
+                        <button
+                          key={kind}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          // Tapping the chosen one again clears it.
+                          onClick={() => setExercise(i, { equipment: on ? null : kind })}
+                          className={`min-h-12 rounded-lg border text-base font-semibold ${
+                            on ? "border-accent-ink bg-accent text-on-accent" : "border-line-strong bg-surface text-ink-2"
+                          }`}
+                        >
+                          {on ? "✓ " : ""}
+                          {EQUIPMENT_LABELS[kind]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className="flex items-end gap-2">
                   <label className="block flex-1 space-y-1">
                     <span className="label">Sets</span>
@@ -102,7 +127,7 @@ function DayEditor({ day, name, onChange }: { day: DayPlan; name: string; onChan
             ))}
           </ol>
           {day.exercises.length < 30 && (
-            <button type="button" className="btn w-full" onClick={() => set({ exercises: [...day.exercises, { name: "", sets: 3, reps: "10" }] })}>
+            <button type="button" className="btn w-full" onClick={() => set({ exercises: [...day.exercises, { name: "", sets: 3, reps: "10", equipment: null }] })}>
               + Add exercise
             </button>
           )}

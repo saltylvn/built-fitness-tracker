@@ -24,7 +24,7 @@ describe("withLifting", () => {
   });
 
   it("keeps a day's own exercises and name", () => {
-    const own = { ...emptyDay(2), liftName: "Legs", exercises: [{ name: "Squat", sets: 3, reps: "8" }] };
+    const own = { ...emptyDay(2), liftName: "Legs", exercises: [{ name: "Squat", sets: 3, reps: "8", equipment: null }] };
     const day = withLifting(own, true);
     expect(day.exercises).toEqual(own.exercises);
     expect(day.liftName).toBe("Legs");

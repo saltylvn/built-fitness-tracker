@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CARDIO_KINDS } from "./cardio";
+import { EQUIPMENT } from "./equipment";
 import { isDateString } from "./week";
 
 // Every server action validates its input with these before touching the database.
@@ -11,6 +12,7 @@ export const ExerciseSchema = z.object({
   name: trimmed(60).min(1, "Every exercise needs a name"),
   sets: z.number().int().min(1).max(20).nullable(),
   reps: trimmed(20),
+  equipment: z.enum(EQUIPMENT).nullable(),
 });
 
 export const DayPlanSchema = z
@@ -47,6 +49,7 @@ export const ExerciseLogSchema = z.object({
   date: dateString,
   name: trimmed(60).min(1),
   weight: z.number().min(0).max(2000).nullable(),
+  reps: z.number().int().min(1).max(50).nullable(),
   done: z.boolean(),
 });
 
