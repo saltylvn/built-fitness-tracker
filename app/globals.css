@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
+/* Built uses the Atlas look: neutral greys, 1px hairline borders, no shadows, one accent color.
+   It's sized for older eyes: 18px text, 48px+ tap targets, high contrast.
+   The accent is a placeholder blue until the owner picks one: change --accent / --accent-ink only. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --canvas: #fcfcfc;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --line: #e6e6e6;
+  --line-strong: #d4d4d4;
+  --ink: #171717;
+  --ink-2: #404040;
+  --ink-3: #5c5c66;
+  --accent: #2f5bd3;
+  --accent-ink: #2f5bd3;
+  --on-accent: #ffffff;
+  --done: #0f7f72;
+  --on-done: #ffffff;
+  --danger: #c62a2f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #141414;
+    --surface: #1a1a1a;
+    --surface-2: #232323;
+    --line: #2a2a2a;
+    --line-strong: #3a3a3a;
+    --ink: #ededed;
+    --ink-2: #c4c4c4;
+    --ink-3: #a8abc4;
+    --accent: #7ea2ff;
+    --accent-ink: #9db8ff;
+    --on-accent: #0b1020;
+    --done: #3fd3bd;
+    --on-done: #0b1a17;
+    --danger: #ff7b7f;
   }
 }
 
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-done: var(--done);
+  --color-on-done: var(--on-done);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  font-size: 18px; /* bigger base text: every rem in Tailwind scales with it */
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-surface p-4;
+  }
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 font-medium text-ink;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-lg font-semibold text-on-accent;
+  }
+  .field {
+    @apply min-h-12 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink;
+    font-size: 18px; /* 16px+ stops iPhones zooming in */
+  }
+  .label {
+    @apply text-sm font-medium text-ink-2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
