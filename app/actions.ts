@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { CardioLogSchema, ExerciseLogSchema, PlanSchema } from "@/lib/schemas";
 import { currentToday, currentUserId } from "@/lib/session";
-import { logCardio, logExercise, savePlan } from "@/lib/tracker";
+import { isPlannedExercise, logCardio, logExercise, savePlan } from "@/lib/tracker";
+import { isoWeekday } from "@/lib/week";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -36,6 +37,10 @@ export async function logExerciseAction(input: { name: string; weight: number | 
   const parsed = ExerciseLogSchema.safeParse({ ...input, date: await currentToday() });
   if (!parsed.success) return firstIssue(parsed.error);
   try {
+    // Only exercises on today's plan can be logged, so the log can't be filled with made-up rows.
+    if (!(await isPlannedExercise(userId, isoWeekday(parsed.data.date), parsed.data.name))) {
+      return { ok: false, error: "That exercise isn't on today's plan." };
+    }
     await logExercise(userId, parsed.data);
   } catch (error) {
     console.error("logExercise failed", { userId, error });

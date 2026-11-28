@@ -173,6 +173,17 @@ export async function savePlan(userId: string, plan: Plan): Promise<void> {
   }
 }
 
+/** True when `name` is an exercise on that weekday's lifting plan (the only things that can be logged). */
+export async function isPlannedExercise(userId: string, weekday: number, name: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `select 1 from plan_exercises e
+     join plan_days d on d.user_id = e.user_id and d.weekday = e.weekday and d.lift
+     where e.user_id = $1 and e.weekday = $2 and e.name = $3`,
+    [userId, weekday, name],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 /** Save one exercise for a day. Repeating the same save leaves one row (idempotent). */
 export async function logExercise(userId: string, log: ExerciseLogInput): Promise<void> {
   await pool.query(

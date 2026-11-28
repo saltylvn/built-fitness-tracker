@@ -8,6 +8,7 @@ const inter = localFont({ src: "./fonts/inter-latin.woff2", weight: "100 900", v
 export const metadata: Metadata = {
   title: "Built - fitness tracker",
   description: "Built: a simple weekly workout tracker.",
+  robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Built", statusBarStyle: "default" },
 };
 
