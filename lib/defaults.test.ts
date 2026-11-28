@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultPlan, emptyDay, withLifting } from "./defaults";
+import { defaultPlan, emptyDay, withCardio, withLifting } from "./defaults";
 
 describe("defaultPlan", () => {
   it("sets goals that match the plan: 6 workout days, 3 cardio days", () => {
@@ -41,5 +41,21 @@ describe("withLifting", () => {
     const b = withLifting(emptyDay(7), true);
     a.exercises[0].name = "Changed";
     expect(b.exercises[0].name).toBe("Leg press");
+  });
+});
+
+describe("withCardio", () => {
+  it("gives a new cardio day a 30-minute walk", () => {
+    const day = withCardio(emptyDay(6), true);
+    expect([day.cardio, day.cardioKind, day.cardioMinutes]).toEqual([true, "walk", 30]);
+  });
+
+  it("keeps a day's own cardio plan, on or off", () => {
+    const own = { ...emptyDay(2), cardio: true, cardioKind: "swim" as const, cardioMinutes: 20 };
+    expect(withCardio(withCardio(own, false), true)).toMatchObject({ cardio: true, cardioKind: "swim", cardioMinutes: 20 });
+  });
+
+  it("starter plan cardio days are 30-minute walks", () => {
+    expect(defaultPlan().days[1]).toMatchObject({ cardioKind: "walk", cardioMinutes: 30 });
   });
 });

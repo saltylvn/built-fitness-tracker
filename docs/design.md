@@ -7,7 +7,8 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 - Weekly goals: **workout days per week** and **cardio days per week**, with progress shown for this week.
 - A weekly plan: each weekday is **Lifting**, **Cardio**, both, or rest.
 - **Edit Workout Plan**: set those days and the goals, plus the exercises for each lifting day (name, sets, reps).
-- At the gym: today's exercises, each with a weight box and a **Done** checkbox.
+- At the gym: today's exercises, each with a weight scroll wheel (2.5 lb steps, starts at last time's weight) and a **Done** checkbox.
+- **Priority lifts**: up to 3 exercises picked from the plan; lifting days show the best weight for each.
 - On cardio days: a **"Cardio done today"** checkbox.
 
 ## Non-goals (Not Doing)
@@ -29,8 +30,8 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 
 ## Data model (Neon Postgres)
 - Better Auth tables: `user`, `session`, `account`, `verification`.
-- `goals(user_id pk, workout_days, cardio_days)`: defaults 6 and 3 (set by the app).
-- `plan_days(user_id, weekday 1-7, lift, cardio, lift_name, cardio_note)`: one row per weekday.
+- `goals(user_id pk, workout_days, cardio_days, priority_lifts text[] ≤ 3)`: defaults 6 and 3 (set by the app).
+- `plan_days(user_id, weekday 1-7, lift, cardio, lift_name, cardio_kind, cardio_minutes, cardio_note [legacy])`: one row per weekday.
 - `plan_exercises(id, user_id, weekday, position, name, sets, reps)`: the lifting list for a day.
 - `exercise_logs(user_id, log_date, exercise_name, weight, done)`: keyed by name, so history survives plan edits. Saving is an idempotent upsert.
 - `cardio_logs(user_id, log_date, done)`: idempotent upsert.
@@ -49,9 +50,17 @@ This week     Workouts 2 of 3   Cardio 1 of 2
               M  T  W  T  F  S  S   (✓ on days done)
 [ Edit Workout Plan ]
 Today, Thursday: Lifting · Upper body
-  Bench press   3 × 10   [ 95 ] lb   [✓ Done]
+  ★ Bench press            Best 95 lb
+  Bench press   3 × 10   [ 95 lb ]   [✓ Done]
   Rows          3 × 12   [    ] lb   [  Done]
-  Cardio: Walk 30 min    [✓ Cardio done today]
+  Cardio: Walk · 30 min  [✓ Cardio done today]
 ```
 Edit Workout Plan opens a full-screen panel on the same page, with Save and Cancel.
 Base text is 18px, buttons and checkboxes are 48px or larger, contrast is high, and every button has words.
+
+## Decisions (28 Nov 2026, from a review of DEVELOP)
+- Lift logging stays **one weight + Done** per exercise (not DEVELOP's per-set logging): fewest taps.
+- **Today only**: the week row is not tappable; no logging past days.
+- Cardio is planned with a **Walk / Bike / Swim / Run picker and a minutes wheel**, no typing.
+- Brought over from DEVELOP: the scroll wheel (`WheelPicker`), "Last time" weight, and 3 priority lifts.
+- Not brought over: streaks, rest-day activities, timed sets, supersets, gym barcode.

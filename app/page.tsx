@@ -56,6 +56,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         today={data.today}
         day={today}
         log={data.todayLog}
+        lastWeights={data.lastWeights}
+        priorityLifts={data.plan.priorityLifts}
+        priorityBests={data.priorityBests}
         cardioDone={data.cardioDoneToday}
       />
     </div>

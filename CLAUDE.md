@@ -10,5 +10,6 @@ A one-screen workout tracker for people around 60. Read `docs/design.md` first. 
 - Dates are the user's local calendar day (`tz` cookie, `lib/week.ts`). Logging is always for today, computed on the server.
 - Writes are idempotent upserts. The plan save replaces the plan in one transaction.
 - 50-account cap: DB trigger in `002_app.sql` plus `MAX_USERS` in `lib/limits.ts`; keep them in step.
+- Weights and cardio minutes are picked on `WheelPicker` (ported from DEVELOP), never typed. Priority lifts are saved by exercise name in `goals.priority_lifts` (max 3).
 - Pure logic goes in `lib/` with Vitest tests. Run `npm run lint && npm run typecheck && npm test` before a PR.
 - Colors are tokens in `app/globals.css` (Atlas look). The accent is DEVELOP's orange `#ffac60` (owner's choice): near-black text on it (`text-on-accent`), `text-accent-ink` for orange text.

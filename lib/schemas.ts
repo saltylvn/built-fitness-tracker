@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CARDIO_KINDS } from "./cardio";
 import { isDateString } from "./week";
 
 // Every server action validates its input with these before touching the database.
@@ -19,6 +20,8 @@ export const DayPlanSchema = z
     cardio: z.boolean(),
     liftName: trimmed(40),
     cardioNote: trimmed(80),
+    cardioKind: z.enum(CARDIO_KINDS).nullable(),
+    cardioMinutes: z.number().int().min(5).max(180).nullable(),
     exercises: z.array(ExerciseSchema).max(30),
   })
   .refine(
@@ -33,6 +36,7 @@ export const PlanSchema = z
       cardioDays: z.number().int().min(0).max(7),
     }),
     days: z.array(DayPlanSchema).length(7),
+    priorityLifts: z.array(trimmed(60).min(1)).max(3),
   })
   .refine((plan) => plan.days.every((d, i) => d.weekday === i + 1), {
     message: "Days must be Monday to Sunday",
