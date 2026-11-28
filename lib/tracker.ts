@@ -1,0 +1,167 @@
+import "server-only";
+import { pool } from "./db";
+import { DEFAULT_GOALS, defaultPlan, emptyDay } from "./defaults";
+import type { CardioLogInput, ExerciseLogInput, Plan } from "./schemas";
+import { isoWeekday, weekDates, weekProgress, type WeekProgress } from "./week";
+
+// The data access layer: every query takes the signed-in user's id and is scoped to it.
+
+export type TodayLog = Record<string, { weight: number | null; done: boolean }>;
+
+export type TrackerData = {
+  today: string;
+  plan: Plan;
+  progress: WeekProgress;
+  todayLog: TodayLog;
+  cardioDoneToday: boolean;
+};
+
+type GoalsRow = { workout_days: number; cardio_days: number };
+type DayRow = { weekday: number; lift: boolean; cardio: boolean; lift_name: string | null; cardio_note: string | null };
+type ExerciseRow = { weekday: number; name: string; sets: number | null; reps: string | null };
+
+/** Give a brand-new person the starter plan. Safe to run more than once. */
+async function ensureStarterPlan(userId: string): Promise<void> {
+  const inserted = await pool.query(
+    "insert into goals (user_id, workout_days, cardio_days) values ($1, $2, $3) on conflict (user_id) do nothing",
+    [userId, DEFAULT_GOALS.workoutDays, DEFAULT_GOALS.cardioDays],
+  );
+  if (inserted.rowCount === 1) await savePlan(userId, defaultPlan());
+}
+
+export async function loadTracker(userId: string, today: string): Promise<TrackerData> {
+  await ensureStarterPlan(userId);
+  const week = weekDates(today);
+
+  const [goals, days, exercises, liftDates, cardioDates, todayLogs] = await Promise.all([
+    pool.query<GoalsRow>("select workout_days, cardio_days from goals where user_id = $1", [userId]),
+    pool.query<DayRow>(
+      "select weekday, lift, cardio, lift_name, cardio_note from plan_days where user_id = $1",
+      [userId],
+    ),
+    pool.query<ExerciseRow>(
+      "select weekday, name, sets, reps from plan_exercises where user_id = $1 order by weekday, position",
+      [userId],
+    ),
+    pool.query<{ d: string }>(
+      `select distinct to_char(log_date, 'YYYY-MM-DD') as d from exercise_logs
+       where user_id = $1 and done and log_date between $2 and $3`,
+      [userId, week[0], week[6]],
+    ),
+    pool.query<{ d: string }>(
+      `select to_char(log_date, 'YYYY-MM-DD') as d from cardio_logs
+       where user_id = $1 and done and log_date between $2 and $3`,
+      [userId, week[0], week[6]],
+    ),
+    pool.query<{ exercise_name: string; weight: string | null; done: boolean }>(
+      "select exercise_name, weight, done from exercise_logs where user_id = $1 and log_date = $2",
+      [userId, today],
+    ),
+  ]);
+
+  const plan: Plan = {
+    goals: {
+      workoutDays: goals.rows[0]?.workout_days ?? DEFAULT_GOALS.workoutDays,
+      cardioDays: goals.rows[0]?.cardio_days ?? DEFAULT_GOALS.cardioDays,
+    },
+    days: Array.from({ length: 7 }, (_, i) => emptyDay(i + 1)),
+  };
+  for (const row of days.rows) {
+    Object.assign(plan.days[row.weekday - 1], {
+      lift: row.lift,
+      cardio: row.cardio,
+      liftName: row.lift_name ?? "",
+      cardioNote: row.cardio_note ?? "",
+    });
+  }
+  for (const row of exercises.rows) {
+    plan.days[row.weekday - 1].exercises.push({ name: row.name, sets: row.sets, reps: row.reps ?? "" });
+  }
+
+  const todayLog: TodayLog = {};
+  for (const row of todayLogs.rows) {
+    todayLog[row.exercise_name] = { weight: row.weight === null ? null : Number(row.weight), done: row.done };
+  }
+  const cardioDates_ = cardioDates.rows.map((r) => r.d);
+
+  return {
+    today,
+    plan,
+    progress: weekProgress(today, liftDates.rows.map((r) => r.d), cardioDates_),
+    todayLog,
+    cardioDoneToday: cardioDates_.includes(today),
+  };
+}
+
+/** Replace the whole plan in one transaction, so a failed save changes nothing. */
+export async function savePlan(userId: string, plan: Plan): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `insert into goals (user_id, workout_days, cardio_days) values ($1, $2, $3)
+       on conflict (user_id) do update set workout_days = excluded.workout_days,
+         cardio_days = excluded.cardio_days, updated_at = now()`,
+      [userId, plan.goals.workoutDays, plan.goals.cardioDays],
+    );
+    // Four round trips in all (not one per row): rows go in as arrays and Postgres unnests them.
+    await client.query(
+      `insert into plan_days (user_id, weekday, lift, cardio, lift_name, cardio_note)
+       select $1, * from unnest($2::smallint[], $3::boolean[], $4::boolean[], $5::text[], $6::text[])
+       on conflict (user_id, weekday) do update set lift = excluded.lift, cardio = excluded.cardio,
+         lift_name = excluded.lift_name, cardio_note = excluded.cardio_note, updated_at = now()`,
+      [
+        userId,
+        plan.days.map((d) => d.weekday),
+        plan.days.map((d) => d.lift),
+        plan.days.map((d) => d.cardio),
+        plan.days.map((d) => d.liftName || null),
+        plan.days.map((d) => d.cardioNote || null),
+      ],
+    );
+    await client.query("delete from plan_exercises where user_id = $1", [userId]);
+    const rows = plan.days.flatMap((d) => d.exercises.map((e, position) => ({ ...e, weekday: d.weekday, position })));
+    if (rows.length > 0) {
+      await client.query(
+        `insert into plan_exercises (user_id, weekday, position, name, sets, reps)
+         select $1, * from unnest($2::smallint[], $3::smallint[], $4::text[], $5::smallint[], $6::text[])`,
+        [
+          userId,
+          rows.map((r) => r.weekday),
+          rows.map((r) => r.position),
+          rows.map((r) => r.name),
+          rows.map((r) => r.sets),
+          rows.map((r) => r.reps || null),
+        ],
+      );
+    }
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Save one exercise for a day. Repeating the same save leaves one row (idempotent). */
+export async function logExercise(userId: string, log: ExerciseLogInput): Promise<void> {
+  await pool.query(
+    `insert into exercise_logs (user_id, log_date, exercise_name, weight, done) values ($1, $2, $3, $4, $5)
+     on conflict (user_id, log_date, exercise_name) do update
+       set weight = excluded.weight, done = excluded.done, updated_at = now()`,
+    [userId, log.date, log.name, log.weight, log.done],
+  );
+}
+
+export async function logCardio(userId: string, log: CardioLogInput): Promise<void> {
+  await pool.query(
+    `insert into cardio_logs (user_id, log_date, done) values ($1, $2, $3)
+     on conflict (user_id, log_date) do update set done = excluded.done, updated_at = now()`,
+    [userId, log.date, log.done],
+  );
+}
+
+export function todaysPlan(data: TrackerData) {
+  return data.plan.days[isoWeekday(data.today) - 1];
+}
