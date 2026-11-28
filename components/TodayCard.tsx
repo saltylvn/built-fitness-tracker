@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { logCardioAction, logExerciseAction, type ActionResult } from "@/app/actions";
 import type { DayPlan } from "@/lib/schemas";
 import type { TodayLog } from "@/lib/tracker";
 import { weekdayName } from "@/lib/week";
-import { formatWeight, startingWeight, WEIGHT_OPTIONS } from "@/lib/weights";
+import { formatWeight, snapWeight, startingWeight, WEIGHT_OPTIONS, WEIGHT_STEP } from "@/lib/weights";
+import { todayStatus } from "@/lib/todayStatus";
 import WheelPicker from "./WheelPicker";
 import { formatCardio } from "@/lib/cardio";
 
@@ -59,6 +60,21 @@ export default function TodayCard({
     );
   }
 
+  // While the weight sheet is open, the page behind it can't scroll, and Escape closes it.
+  useEffect(() => {
+    if (!picking) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setPicking(null);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [picking]);
+
+  const status = todayStatus(day, Object.fromEntries(Object.entries(entries).map(([name, e]) => [name, e.done])), cardio);
+
   const title = [day.lift && (day.liftName || "Lifting"), day.cardio && "Cardio"].filter(Boolean).join(" + ");
 
   return (
@@ -67,6 +83,17 @@ export default function TodayCard({
         <h2 id="today-title" className="text-xl font-semibold">Today, {weekdayName(today)}</h2>
         <p className="text-lg text-ink-2">{title || "Rest day. Enjoy it."}</p>
       </div>
+
+      {status.total > 0 && (
+        <p
+          role="status"
+          className={`rounded-lg px-4 py-3 text-lg font-semibold ${
+            status.allDone ? "bg-done text-on-done" : "bg-surface-2 text-ink-2"
+          }`}
+        >
+          {status.allDone ? "✓ All done for today. Nice work!" : `${status.done} of ${status.total} done`}
+        </p>
+      )}
 
       {day.lift && priorityLifts.length > 0 && (
         <div aria-labelledby="priority-title" className="space-y-2">
@@ -170,14 +197,22 @@ export default function TodayCard({
           aria-label={`Weight for ${picking}`}
           className="fixed inset-0 z-30 flex items-end bg-black/50"
           onClick={(event) => event.target === event.currentTarget && setPicking(null)}
-          onKeyDown={(event) => event.key === "Escape" && setPicking(null)}
         >
           <div className="mx-auto w-full max-w-xl space-y-4 rounded-t-2xl border-t border-line bg-canvas p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             <div className="text-center">
               <h3 className="text-xl font-semibold">{picking}</h3>
-              <p className="text-ink-2">Scroll to your weight, in pounds</p>
+              <p className="text-ink-2">Scroll, or tap − and +, to set your weight</p>
             </div>
             <WheelPicker label={`Weight for ${picking}, in pounds`} options={WEIGHT_OPTIONS} value={wheel} onChange={setWheel} format={formatWeight} />
+            {/* For anyone who finds scrolling fiddly: one tap = 2.5 lb. */}
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" className="btn text-lg" disabled={wheel <= 0} onClick={() => setWheel(snapWeight(wheel - WEIGHT_STEP))}>
+                − {WEIGHT_STEP} lb
+              </button>
+              <button type="button" className="btn text-lg" onClick={() => setWheel(snapWeight(wheel + WEIGHT_STEP))}>
+                + {WEIGHT_STEP} lb
+              </button>
+            </div>
             <button
               type="button"
               className="btn-primary w-full"
