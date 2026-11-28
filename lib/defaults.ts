@@ -1,33 +1,33 @@
 import { DEFAULT_CARDIO_KIND, DEFAULT_CARDIO_MINUTES } from "./cardio";
-import type { DayPlan, Plan } from "./schemas";
+import type { DayPlan, Exercise, Plan } from "./schemas";
 
 // The starter plan every new person gets, so the first screen is never empty:
 // Upper Body Monday and Friday, Legs Wednesday (4 machine exercises each, gentle on joints),
 // and a 30-minute walk Tuesday, Thursday and Saturday. Goals match: 6 workout days, 3 cardio days.
 
-const UPPER_BODY = [
-  { name: "Chest press", sets: 3, reps: "10-12" },
-  { name: "Seated row", sets: 3, reps: "10-12" },
-  { name: "Lat pulldown", sets: 3, reps: "10-12" },
-  { name: "Shoulder press", sets: 2, reps: "10-12" },
+const UPPER_BODY: Exercise[] = [
+  { name: "Chest press", sets: 3, reps: "10-12", equipment: "machine" },
+  { name: "Seated row", sets: 3, reps: "10-12", equipment: "cable" },
+  { name: "Lat pulldown", sets: 3, reps: "10-12", equipment: "cable" },
+  { name: "Shoulder press", sets: 2, reps: "10-12", equipment: "machine" },
 ];
 
-const LEGS = [
-  { name: "Leg press", sets: 3, reps: "10-12" },
-  { name: "Leg extension", sets: 3, reps: "10-12" },
-  { name: "Leg curl", sets: 3, reps: "10-12" },
-  { name: "Calf raise", sets: 2, reps: "12-15" },
+const LEGS: Exercise[] = [
+  { name: "Leg press", sets: 3, reps: "10-12", equipment: "machine" },
+  { name: "Leg extension", sets: 3, reps: "10-12", equipment: "machine" },
+  { name: "Leg curl", sets: 3, reps: "10-12", equipment: "machine" },
+  { name: "Calf raise", sets: 2, reps: "12-15", equipment: "machine" },
 ];
 
 /** What a day gets when Lifting is turned on and it has no exercises yet. */
-export const STARTER_EXERCISES = [
-  { name: "Leg press", sets: 3, reps: "10-12" },
-  { name: "Chest press", sets: 3, reps: "10-12" },
-  { name: "Seated row", sets: 3, reps: "10-12" },
-  { name: "Shoulder press", sets: 2, reps: "10-12" },
+export const STARTER_EXERCISES: Exercise[] = [
+  { name: "Leg press", sets: 3, reps: "10-12", equipment: "machine" },
+  { name: "Chest press", sets: 3, reps: "10-12", equipment: "machine" },
+  { name: "Seated row", sets: 3, reps: "10-12", equipment: "cable" },
+  { name: "Shoulder press", sets: 2, reps: "10-12", equipment: "machine" },
 ];
 
-const STARTER_LIFT_DAYS: { weekday: number; name: string; exercises: typeof UPPER_BODY }[] = [
+const STARTER_LIFT_DAYS: { weekday: number; name: string; exercises: Exercise[] }[] = [
   { weekday: 1, name: "Upper Body", exercises: UPPER_BODY },
   { weekday: 3, name: "Legs", exercises: LEGS },
   { weekday: 5, name: "Upper Body", exercises: UPPER_BODY },

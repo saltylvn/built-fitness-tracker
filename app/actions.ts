@@ -31,7 +31,7 @@ export async function savePlanAction(input: unknown): Promise<ActionResult> {
 }
 
 // Logging is always for today, worked out on the server, so a stale page can't log a wrong day.
-export async function logExerciseAction(input: { name: string; weight: number | null; done: boolean }): Promise<ActionResult> {
+export async function logExerciseAction(input: { name: string; weight: number | null; reps: number | null; done: boolean }): Promise<ActionResult> {
   const userId = await currentUserId();
   if (!userId) return NOT_SIGNED_IN;
   const parsed = ExerciseLogSchema.safeParse({ ...input, date: await currentToday() });

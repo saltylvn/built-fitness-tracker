@@ -7,7 +7,8 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 - Weekly goals: **workout days per week** and **cardio days per week**, with progress shown for this week.
 - A weekly plan: each weekday is **Lifting**, **Cardio**, both, or rest.
 - **Edit Workout Plan**: set those days and the goals, plus the exercises for each lifting day (name, sets, reps).
-- At the gym: today's exercises, each with a weight scroll wheel (2.5 lb steps, starts at last time's weight) and a **Done** checkbox.
+- At the gym: today's exercises, each with weight and reps scroll wheels side by side (weight in 2.5 lb steps, reps 1-30; both start at last time's) and a **Done** checkbox.
+- Each planned exercise can be marked **Dumbbell, Barbell, Machine or Cable** (optional), shown under its name.
 - **Priority lifts**: up to 3 exercises picked from the plan; a small row at the top of the page shows the best weight for each, every day.
 - On cardio days: a **"Cardio done today"** checkbox.
 
@@ -32,8 +33,8 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 - Better Auth tables: `user`, `session`, `account`, `verification`.
 - `goals(user_id pk, workout_days, cardio_days, priority_lifts text[] ≤ 3)`: defaults 6 and 3 (set by the app).
 - `plan_days(user_id, weekday 1-7, lift, cardio, lift_name, cardio_kind, cardio_minutes, cardio_note [legacy])`: one row per weekday.
-- `plan_exercises(id, user_id, weekday, position, name, sets, reps)`: the lifting list for a day.
-- `exercise_logs(user_id, log_date, exercise_name, weight, done)`: keyed by name, so history survives plan edits. Saving is an idempotent upsert.
+- `plan_exercises(id, user_id, weekday, position, name, sets, reps, equipment)`: the lifting list for a day.
+- `exercise_logs(user_id, log_date, exercise_name, weight, reps, done)`: keyed by name, so history survives plan edits. Saving is an idempotent upsert.
 - `cardio_logs(user_id, log_date, done)`: idempotent upsert.
 - A day counts as "worked out" if any exercise is done or cardio is done that day.
 - Dates are the user's local calendar date. The browser's time zone is kept in a cookie.
@@ -51,7 +52,7 @@ This week     Workouts 2 of 3   Cardio 1 of 2
               M  T  W  T  F  S  S   (✓ on days done)
 [ Edit Workout Plan ]
 Today, Thursday: Lifting · Upper body
-  Bench press   3 × 10   [ 95 lb ]   [✓ Done]
+  Bench press   Barbell · 3 × 10   [ 95 lb × 10 ]   [✓ Done]
   Rows          3 × 12   [    ] lb   [  Done]
   Cardio: Walk · 30 min  [✓ Cardio done today]
 ```

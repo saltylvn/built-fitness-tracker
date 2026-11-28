@@ -8,32 +8,38 @@ import { weekdayName } from "@/lib/week";
 import { formatWeight, startingWeight, WEIGHT_OPTIONS } from "@/lib/weights";
 import WheelPicker from "./WheelPicker";
 import { formatCardio } from "@/lib/cardio";
+import { EQUIPMENT_LABELS } from "@/lib/equipment";
+import { formatLogged, REP_OPTIONS, startingReps } from "@/lib/reps";
 
-type Entry = { weight: number | null; done: boolean };
+type Entry = { weight: number | null; reps: number | null; done: boolean };
+const EMPTY: Entry = { weight: null, reps: null, done: false };
 
 export default function TodayCard({
   today,
   day,
   log,
   lastWeights,
+  lastReps,
   cardioDone,
 }: {
   today: string;
   day: DayPlan;
   log: TodayLog;
   lastWeights: Record<string, number>;
+  lastReps: Record<string, number>;
   cardioDone: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [cardio, setCardio] = useState(cardioDone);
   const [entries, setEntries] = useState<Record<string, Entry>>(() =>
     Object.fromEntries(
-      day.exercises.map((e) => [e.name, { weight: log[e.name]?.weight ?? null, done: log[e.name]?.done ?? false }]),
+      day.exercises.map((e) => [e.name, { weight: log[e.name]?.weight ?? null, reps: log[e.name]?.reps ?? null, done: log[e.name]?.done ?? false }]),
     ),
   );
-  // The weight sheet: which exercise it's open for, and where its wheel is.
+  // The log sheet: which exercise it's open for, and where its weight and reps wheels are.
   const [picking, setPicking] = useState<string | null>(null);
   const [wheel, setWheel] = useState(0);
+  const [repsWheel, setRepsWheel] = useState(10);
   const [, startTransition] = useTransition();
 
   function run(save: () => Promise<ActionResult>, undo: () => void) {
@@ -50,7 +56,7 @@ export default function TodayCard({
   function saveExercise(name: string, next: Entry, previous: Entry) {
     setEntries((all) => ({ ...all, [name]: next }));
     run(
-      () => logExerciseAction({ name, weight: next.weight, done: next.done }),
+      () => logExerciseAction({ name, weight: next.weight, reps: next.reps, done: next.done }),
       () => setEntries((all) => ({ ...all, [name]: previous })),
     );
   }
@@ -74,33 +80,33 @@ export default function TodayCard({
       {day.lift && day.exercises.length > 0 && (
         <ul className="divide-y divide-line">
           {day.exercises.map((exercise) => {
-            const entry = entries[exercise.name] ?? { weight: null, done: false };
+            const entry = entries[exercise.name] ?? EMPTY;
             const last = lastWeights[exercise.name];
-            const target = [exercise.sets && `${exercise.sets} sets`, exercise.reps && `${exercise.reps} reps`]
+            const lastRep = lastReps[exercise.name] ?? null;
+            const logged = formatLogged(entry.weight, entry.reps, formatWeight);
+            const sets = [exercise.sets && `${exercise.sets} sets`, exercise.reps && `${exercise.reps} reps`]
               .filter(Boolean)
               .join(" × ");
+            const target = [exercise.equipment && EQUIPMENT_LABELS[exercise.equipment], sets].filter(Boolean).join(" · ");
             return (
               <li key={exercise.name} className="space-y-2 py-3">
                 <div>
                   <p className="text-lg font-semibold">{exercise.name}{entry.done ? " ✓" : ""}</p>
                   {target && <p className="text-ink-2">{target}</p>}
-                  {last !== undefined && <p className="text-ink-3">Last time: {formatWeight(last)} lb</p>}
+                  {last !== undefined && <p className="text-ink-3">Last time: {formatLogged(last, lastRep, formatWeight)}</p>}
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     className="btn min-w-32 text-lg"
-                    aria-label={
-                      entry.weight === null
-                        ? `Set weight for ${exercise.name}`
-                        : `Weight for ${exercise.name}: ${formatWeight(entry.weight)} pounds. Change`
-                    }
+                    aria-label={logged ? `${exercise.name}: ${logged}. Change` : `Log weight and reps for ${exercise.name}`}
                     onClick={() => {
                       setWheel(startingWeight(entry.weight, last));
+                      setRepsWheel(startingReps(entry.reps, lastRep, exercise.reps));
                       setPicking(exercise.name);
                     }}
                   >
-                    {entry.weight === null ? "Set weight" : `${formatWeight(entry.weight)} lb`}
+                    {logged || "Log weight"}
                   </button>
                   <label className={`btn ml-auto min-w-28 cursor-pointer select-none ${entry.done ? "border-done bg-done text-on-done" : ""}`}>
                     <input
@@ -147,7 +153,7 @@ export default function TodayCard({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Weight for ${picking}`}
+          aria-label={`Weight and reps for ${picking}`}
           className="fixed inset-0 z-30 flex items-end bg-black/50"
           onClick={(event) => event.target === event.currentTarget && setPicking(null)}
           onKeyDown={(event) => event.key === "Escape" && setPicking(null)}
@@ -155,19 +161,28 @@ export default function TodayCard({
           <div className="mx-auto w-full max-w-xl space-y-4 rounded-t-2xl border-t border-line bg-canvas p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             <div className="text-center">
               <h3 className="text-xl font-semibold">{picking}</h3>
-              <p className="text-ink-2">Scroll to your weight, in pounds</p>
+              <p className="text-ink-2">Swipe up or down to set each one</p>
             </div>
-            <WheelPicker label={`Weight for ${picking}, in pounds`} options={WEIGHT_OPTIONS} value={wheel} onChange={setWheel} format={formatWeight} />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <p className="text-center font-medium text-ink-2" aria-hidden>Weight (lb)</p>
+                <WheelPicker label={`Weight for ${picking}, in pounds`} options={WEIGHT_OPTIONS} value={wheel} onChange={setWheel} format={formatWeight} />
+              </div>
+              <div className="space-y-1">
+                <p className="text-center font-medium text-ink-2" aria-hidden>Reps</p>
+                <WheelPicker label={`Reps for ${picking}`} options={REP_OPTIONS} value={repsWheel} onChange={setRepsWheel} />
+              </div>
+            </div>
             <button
               type="button"
               className="btn-primary w-full"
               onClick={() => {
-                const previous = entries[picking] ?? { weight: null, done: false };
-                saveExercise(picking, { ...previous, weight: wheel }, previous);
+                const previous = entries[picking] ?? EMPTY;
+                saveExercise(picking, { ...previous, weight: wheel, reps: repsWheel }, previous);
                 setPicking(null);
               }}
             >
-              Save {formatWeight(wheel)} lb
+              Save {formatWeight(wheel)} lb × {repsWheel}
             </button>
             <button type="button" className="btn w-full" onClick={() => setPicking(null)}>Cancel</button>
           </div>
