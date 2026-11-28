@@ -198,18 +198,10 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
   // The panel is opened and closed directly (not from an effect), so it is already on screen
   // when its contents first render. The minute wheels need that to scroll to their value.
   const close = () => dialogRef.current?.close();
-  const [saved, setSaved] = useState(false); // shows "Plan saved" on the main page after a save
-
-  // Cancel (or the Escape key) asks first if there are changes that would be lost.
-  const changed = () => JSON.stringify(draft) !== JSON.stringify(plan);
-  function cancel() {
-    if (!changed() || window.confirm("Leave without saving your changes?")) close();
-  }
 
   function openEditor() {
     setDraft(clonePlan(plan));
     setError(null);
-    setSaved(false);
     setOpen(true);
     dialogRef.current?.showModal();
   }
@@ -220,10 +212,8 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
     const cleaned: Plan = { ...draft, days, priorityLifts: cleanPriorityLifts(draft.priorityLifts, days) };
     startSaving(async () => {
       const result = await savePlanAction(cleaned);
-      if (result.ok) {
-        setSaved(true);
-        close();
-      } else setError(result.error);
+      if (result.ok) close();
+      else setError(result.error);
     });
   }
 
@@ -232,28 +222,17 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
       <button type="button" className="btn-primary w-full" onClick={openEditor}>
         Edit Workout Plan
       </button>
-      <p role="status" className={saved ? "text-center text-lg font-semibold text-done" : "sr-only"}>
-        {saved ? "✓ Plan saved" : ""}
-      </p>
 
       <dialog
         ref={dialogRef}
         aria-labelledby="plan-title"
-        onClose={() => {
-          // The close event arrives a moment after close(). If the panel was reopened in
-          // that moment, leave it alone, or it would show up blank.
-          if (!dialogRef.current?.open) setOpen(false);
-        }}
-        onCancel={(event) => {
-          event.preventDefault(); // the Escape key goes through the same check as Cancel
-          cancel();
-        }}
+        onClose={() => setOpen(false)}
         className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas p-0 text-ink backdrop:bg-black/40"
       >
         {open && (
         <div className="mx-auto flex min-h-full max-w-xl flex-col">
           <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-canvas px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <button type="button" className="btn" onClick={cancel}>Cancel</button>
+            <button type="button" className="btn" onClick={close}>Cancel</button>
             <h2 id="plan-title" className="whitespace-nowrap text-lg font-semibold">Your Plan</h2>
             <button type="button" className="btn-primary min-h-12 px-4 text-base" onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
