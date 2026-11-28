@@ -1,7 +1,9 @@
 import "server-only";
 import { pool } from "./db";
+import type { CardioKind } from "./cardio";
 import { DEFAULT_GOALS, defaultPlan, emptyDay } from "./defaults";
 import type { CardioLogInput, ExerciseLogInput, Plan } from "./schemas";
+import { cleanPriorityLifts } from "./priorityLifts";
 import { isoWeekday, weekDates, weekProgress, type WeekProgress } from "./week";
 
 // The data access layer: every query takes the signed-in user's id and is scoped to it.
@@ -14,10 +16,14 @@ export type TrackerData = {
   progress: WeekProgress;
   todayLog: TodayLog;
   cardioDoneToday: boolean;
+  /** The most recent weight logged before today, by exercise name. */
+  lastWeights: Record<string, number>;
+  /** The heaviest weight ever logged for each priority lift (missing = none yet). */
+  priorityBests: Record<string, number>;
 };
 
-type GoalsRow = { workout_days: number; cardio_days: number };
-type DayRow = { weekday: number; lift: boolean; cardio: boolean; lift_name: string | null; cardio_note: string | null };
+type GoalsRow = { workout_days: number; cardio_days: number; priority_lifts: string[] };
+type DayRow = { weekday: number; lift: boolean; cardio: boolean; lift_name: string | null; cardio_note: string | null; cardio_kind: CardioKind | null; cardio_minutes: number | null };
 type ExerciseRow = { weekday: number; name: string; sets: number | null; reps: string | null };
 
 /** Give a brand-new person the starter plan. Safe to run more than once. */
@@ -33,10 +39,10 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
   await ensureStarterPlan(userId);
   const week = weekDates(today);
 
-  const [goals, days, exercises, liftDates, cardioDates, todayLogs] = await Promise.all([
-    pool.query<GoalsRow>("select workout_days, cardio_days from goals where user_id = $1", [userId]),
+  const [goals, days, exercises, liftDates, cardioDates, todayLogs, lastLogs, bests] = await Promise.all([
+    pool.query<GoalsRow>("select workout_days, cardio_days, priority_lifts from goals where user_id = $1", [userId]),
     pool.query<DayRow>(
-      "select weekday, lift, cardio, lift_name, cardio_note from plan_days where user_id = $1",
+      "select weekday, lift, cardio, lift_name, cardio_note, cardio_kind, cardio_minutes from plan_days where user_id = $1",
       [userId],
     ),
     pool.query<ExerciseRow>(
@@ -57,6 +63,19 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
       "select exercise_name, weight, done from exercise_logs where user_id = $1 and log_date = $2",
       [userId, today],
     ),
+    pool.query<{ exercise_name: string; weight: string }>(
+      `select distinct on (exercise_name) exercise_name, weight from exercise_logs
+       where user_id = $1 and log_date < $2 and weight is not null
+       order by exercise_name, log_date desc`,
+      [userId, today],
+    ),
+    pool.query<{ exercise_name: string; best: string }>(
+      `select l.exercise_name, max(l.weight) as best from exercise_logs l
+       join goals g on g.user_id = l.user_id and l.exercise_name = any (g.priority_lifts)
+       where l.user_id = $1 and l.weight is not null
+       group by l.exercise_name`,
+      [userId],
+    ),
   ]);
 
   const plan: Plan = {
@@ -65,6 +84,7 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
       cardioDays: goals.rows[0]?.cardio_days ?? DEFAULT_GOALS.cardioDays,
     },
     days: Array.from({ length: 7 }, (_, i) => emptyDay(i + 1)),
+    priorityLifts: [],
   };
   for (const row of days.rows) {
     Object.assign(plan.days[row.weekday - 1], {
@@ -72,11 +92,15 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
       cardio: row.cardio,
       liftName: row.lift_name ?? "",
       cardioNote: row.cardio_note ?? "",
+      cardioKind: row.cardio_kind,
+      cardioMinutes: row.cardio_minutes,
     });
   }
   for (const row of exercises.rows) {
     plan.days[row.weekday - 1].exercises.push({ name: row.name, sets: row.sets, reps: row.reps ?? "" });
   }
+
+  plan.priorityLifts = cleanPriorityLifts(goals.rows[0]?.priority_lifts ?? [], plan.days);
 
   const todayLog: TodayLog = {};
   for (const row of todayLogs.rows) {
@@ -90,6 +114,8 @@ export async function loadTracker(userId: string, today: string): Promise<Tracke
     progress: weekProgress(today, liftDates.rows.map((r) => r.d), cardioDates_),
     todayLog,
     cardioDoneToday: cardioDates_.includes(today),
+    lastWeights: Object.fromEntries(lastLogs.rows.map((r) => [r.exercise_name, Number(r.weight)])),
+    priorityBests: Object.fromEntries(bests.rows.map((r) => [r.exercise_name, Number(r.best)])),
   };
 }
 
@@ -99,17 +125,18 @@ export async function savePlan(userId: string, plan: Plan): Promise<void> {
   try {
     await client.query("begin");
     await client.query(
-      `insert into goals (user_id, workout_days, cardio_days) values ($1, $2, $3)
+      `insert into goals (user_id, workout_days, cardio_days, priority_lifts) values ($1, $2, $3, $4)
        on conflict (user_id) do update set workout_days = excluded.workout_days,
-         cardio_days = excluded.cardio_days, updated_at = now()`,
-      [userId, plan.goals.workoutDays, plan.goals.cardioDays],
+         cardio_days = excluded.cardio_days, priority_lifts = excluded.priority_lifts, updated_at = now()`,
+      [userId, plan.goals.workoutDays, plan.goals.cardioDays, cleanPriorityLifts(plan.priorityLifts, plan.days)],
     );
     // Four round trips in all (not one per row): rows go in as arrays and Postgres unnests them.
     await client.query(
-      `insert into plan_days (user_id, weekday, lift, cardio, lift_name, cardio_note)
-       select $1, * from unnest($2::smallint[], $3::boolean[], $4::boolean[], $5::text[], $6::text[])
+      `insert into plan_days (user_id, weekday, lift, cardio, lift_name, cardio_note, cardio_kind, cardio_minutes)
+       select $1, * from unnest($2::smallint[], $3::boolean[], $4::boolean[], $5::text[], $6::text[], $7::text[], $8::smallint[])
        on conflict (user_id, weekday) do update set lift = excluded.lift, cardio = excluded.cardio,
-         lift_name = excluded.lift_name, cardio_note = excluded.cardio_note, updated_at = now()`,
+         lift_name = excluded.lift_name, cardio_note = excluded.cardio_note,
+         cardio_kind = excluded.cardio_kind, cardio_minutes = excluded.cardio_minutes, updated_at = now()`,
       [
         userId,
         plan.days.map((d) => d.weekday),
@@ -117,6 +144,8 @@ export async function savePlan(userId: string, plan: Plan): Promise<void> {
         plan.days.map((d) => d.cardio),
         plan.days.map((d) => d.liftName || null),
         plan.days.map((d) => d.cardioNote || null),
+        plan.days.map((d) => d.cardioKind),
+        plan.days.map((d) => d.cardioMinutes),
       ],
     );
     await client.query("delete from plan_exercises where user_id = $1", [userId]);

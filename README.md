@@ -5,7 +5,7 @@ A simple, one-screen workout tracker for people in their 50s and 60s.
 - **Weekly goals:** workout days and cardio days per week, with this week's progress.
 - **Your week:** each day is Lifting, Cardio, both, or rest.
 - **Edit Workout Plan:** set the days, the goals and each lifting day's exercises (sets and reps).
-- **At the gym:** today's exercises, each with a weight box and a Done checkbox, plus a "Cardio done today" checkbox.
+- **At the gym:** today's exercises, each with a weight scroll wheel and a Done checkbox, plus a "Cardio done today" checkbox.
 
 Big text, big buttons, and every button has words. Sign in with Google. Limited to 50 accounts.
 
