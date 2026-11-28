@@ -46,6 +46,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         <SignOutButton />
       </header>
       <WeekCard plan={data.plan} progress={data.progress} today={data.today} />
+      <PlanEditor plan={data.plan} />
       <TodayCard
         key={data.today}
         today={data.today}
@@ -53,7 +54,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         log={data.todayLog}
         cardioDone={data.cardioDoneToday}
       />
-      <PlanEditor plan={data.plan} />
     </div>
   );
 }
