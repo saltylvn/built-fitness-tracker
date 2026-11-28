@@ -27,7 +27,7 @@ try {
   // Role names and passwords can't be bound parameters; format them as a quoted literal.
   const literal = (await client.query("select quote_literal($1) as q", [appPassword])).rows[0].q;
   await client.query(`${verb} role built_app with login password ${literal}`);
-  console.log(`${verb}d role built_app`);
+  console.log(`${verb === "create" ? "created" : "updated"} role built_app`);
 
   await client.query(
     "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
