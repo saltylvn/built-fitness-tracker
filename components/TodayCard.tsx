@@ -59,9 +59,12 @@ export default function TodayCard({
 
   return (
     <section className="card space-y-4" aria-labelledby="today-title">
-      <div>
-        <h2 id="today-title" className="text-xl font-semibold">Today, {weekdayName(today)}</h2>
-        <p className="text-lg text-ink-2">{title || "Rest day. Enjoy it."}</p>
+      {/* The day in green on the left; the workout's name on the right, on the same line. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="today-title" className="text-xl font-semibold">
+          Today, <span className="text-done">{weekdayName(today)}</span>
+        </h2>
+        <p className="text-right text-lg font-medium text-ink-2">{title || "Rest day. Enjoy it."}</p>
       </div>
 
       {day.lift && day.exercises.length === 0 && (
