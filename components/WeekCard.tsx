@@ -53,7 +53,7 @@ export default function WeekCard({ plan, progress, today }: { plan: Plan; progre
               >
                 {day.workout ? "✓" : ""}
               </span>
-              <span aria-hidden className="text-[0.72rem] font-semibold text-ink-2">
+              <span aria-hidden className="text-[0.62rem] font-medium text-ink-3">
                 {planned.lift && planned.cardio ? "Both" : planned.lift ? "Lift" : planned.cardio ? "Cardio" : "Rest"}
               </span>
             </li>
