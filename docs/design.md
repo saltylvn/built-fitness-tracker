@@ -8,7 +8,7 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 - A weekly plan: each weekday is **Lifting**, **Cardio**, both, or rest.
 - **Edit Workout Plan**: set those days and the goals, plus the exercises for each lifting day (name, sets, reps).
 - At the gym: today's exercises, each with a weight scroll wheel (2.5 lb steps, starts at last time's weight) and a **Done** checkbox.
-- **Priority lifts**: up to 3 exercises picked from the plan; lifting days show the best weight for each.
+- **Priority lifts**: up to 3 exercises picked from the plan; a small row at the top of the page shows the best weight for each, every day.
 - On cardio days: a **"Cardio done today"** checkbox.
 
 ## Non-goals (Not Doing)
@@ -46,11 +46,11 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 ## Screen (one page)
 ```
 Built                                   Sign out
+★ Bench press 95 lb   ★ Leg press 180 lb
 This week     Workouts 2 of 3   Cardio 1 of 2
               M  T  W  T  F  S  S   (✓ on days done)
 [ Edit Workout Plan ]
 Today, Thursday: Lifting · Upper body
-  ★ Bench press            Best 95 lb
   Bench press   3 × 10   [ 95 lb ]   [✓ Done]
   Rows          3 × 12   [    ] lb   [  Done]
   Cardio: Walk · 30 min  [✓ Cardio done today]

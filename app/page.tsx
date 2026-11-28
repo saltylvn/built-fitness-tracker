@@ -5,6 +5,7 @@ import TimeZoneSync from "@/components/TimeZoneSync";
 import TodayCard from "@/components/TodayCard";
 import WeekCard from "@/components/WeekCard";
 import PlanEditor from "@/components/PlanEditor";
+import PriorityLifts from "@/components/PriorityLifts";
 import { currentToday, currentUserId } from "@/lib/session";
 import { loadTracker, todaysPlan } from "@/lib/tracker";
 
@@ -49,6 +50,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         </h1>
         <SignOutButton />
       </header>
+      <PriorityLifts lifts={data.plan.priorityLifts} bests={data.priorityBests} />
       <WeekCard plan={data.plan} progress={data.progress} today={data.today} />
       <PlanEditor plan={data.plan} />
       <TodayCard
@@ -57,8 +59,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         day={today}
         log={data.todayLog}
         lastWeights={data.lastWeights}
-        priorityLifts={data.plan.priorityLifts}
-        priorityBests={data.priorityBests}
         cardioDone={data.cardioDoneToday}
       />
     </div>
