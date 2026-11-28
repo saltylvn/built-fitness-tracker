@@ -13,6 +13,9 @@ export const auth = betterAuth({
       prompt: "select_account",
     },
   },
+  // Built never calls Google on the user's behalf after sign-in, so Google's tokens are
+  // encrypted at rest (with BETTER_AUTH_SECRET) rather than stored as plain text.
+  account: { encryptOAuthTokens: true },
   session: {
     expiresIn: 60 * 60 * 24 * 90, // 90 days: older users shouldn't have to sign in often
     updateAge: 60 * 60 * 24,
