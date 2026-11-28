@@ -10,7 +10,8 @@
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "icons": "sh scripts/make-icons.sh"
+    "icons": "sh scripts/make-icons.sh",
+    "db:setup-role": "node --env-file=.env.local scripts/setup-role.mjs"
   },
   "dependencies": {
     "better-auth": "^1.7.28",

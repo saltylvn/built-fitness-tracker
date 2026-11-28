@@ -6,7 +6,7 @@ A one-screen workout tracker for people around 60. Read `docs/design.md` first. 
 
 ## Conventions
 - All data access lives in `lib/tracker.ts` and is scoped by the signed-in user's id. Server actions (`app/actions.ts`) check the session and validate input with Zod (`lib/schemas.ts`).
-- The app connects as `built_app` (rows only). Schema changes are new files in `db/migrations/`, applied with `npm run db:migrate` (owner URL). Never run migrations against production by hand.
+- The app connects as `built_app` (rows only). Schema changes are new files in `db/migrations/`, applied with `npm run db:migrate` (owner URL; it never touches roles or passwords). `npm run db:setup-role` creates `built_app` once per database and won't change an existing password without `--rotate`. Never run migrations against production by hand.
 - Dates are the user's local calendar day (`tz` cookie, `lib/week.ts`). Logging is always for today, computed on the server.
 - Writes are idempotent upserts. The plan save replaces the plan in one transaction.
 - 50-account cap: DB trigger in `002_app.sql` plus `MAX_USERS` in `lib/limits.ts`; keep them in step.

@@ -15,8 +15,9 @@ Next.js 16 (App Router) + TypeScript, Tailwind CSS v4, Better Auth (Google), Neo
 ## Setup
 1. `cp .env.example .env.local` and fill it in (Neon owner and `built_app` URLs, `BETTER_AUTH_SECRET` from `openssl rand -base64 32`, Google OAuth client).
 2. `npm install`
-3. `npm run db:migrate`: creates the least-privilege `built_app` role and applies `db/migrations/*.sql`.
-4. `npm run dev`
+3. `npm run db:setup-role`: creates the least-privilege `built_app` role (once per database; it never changes an existing password unless you pass `--rotate`).
+4. `npm run db:migrate`: applies `db/migrations/*.sql`. It never touches roles or passwords.
+5. `npm run dev`
 
 ## Checks
 `npm run lint`, `npm run typecheck`, `npm test`. CI runs all three on every PR.
