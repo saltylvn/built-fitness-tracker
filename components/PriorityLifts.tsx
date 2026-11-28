@@ -1,7 +1,7 @@
 import { formatWeight } from "@/lib/weights";
 
 // A small row at the very top of the page, every day: the priority lifts side by side,
-// each with its best weight. Names are never cut off; a long one wraps onto a second line.
+// each with its PR (personal record): the heaviest weight ever logged for it. Names are never cut off; a long one wraps onto a second line.
 export default function PriorityLifts({ lifts, bests }: { lifts: string[]; bests: Record<string, number> }) {
   if (lifts.length === 0) return null;
   return (
@@ -17,7 +17,7 @@ export default function PriorityLifts({ lifts, bests }: { lifts: string[]; bests
             {name}
           </p>
           <p className="font-semibold text-accent-ink">
-            {bests[name] !== undefined ? `${formatWeight(bests[name])} lb` : "no best yet"}
+            {bests[name] !== undefined ? `PR ${formatWeight(bests[name])} lb` : "PR: log a weight"}
           </p>
         </li>
       ))}
