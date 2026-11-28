@@ -29,7 +29,7 @@ function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange:
       aria-pressed={on}
       onClick={() => onChange(!on)}
       className={`min-h-12 flex-1 rounded-lg border px-3 text-base font-semibold ${
-        on ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-surface text-ink-2"
+        on ? "border-accent-ink bg-accent text-on-accent" : "border-line-strong bg-surface text-ink-2"
       }`}
     >
       {on ? "✓ " : ""}{label}

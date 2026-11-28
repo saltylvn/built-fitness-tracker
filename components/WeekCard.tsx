@@ -42,7 +42,7 @@ export default function WeekCard({ plan, progress, today }: { plan: Plan; progre
             <li
               key={day.date}
               aria-label={`${WEEKDAYS[i].name}: ${kind}${day.workout ? ", done" : ""}${isToday ? ", today" : ""}`}
-              className={`flex flex-col items-center gap-1 rounded-lg py-2 ${isToday ? "bg-surface-2 ring-2 ring-accent" : ""}`}
+              className={`flex flex-col items-center gap-1 rounded-lg py-2 ${isToday ? "bg-surface-2 ring-2 ring-accent-ink" : ""}`}
             >
               <span className="text-sm font-semibold text-ink-2">{WEEKDAYS[i].short}</span>
               <span

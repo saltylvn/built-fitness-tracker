@@ -2,7 +2,8 @@
 
 /* Built uses the Atlas look: neutral greys, 1px hairline borders, no shadows, one accent color.
    It's sized for older eyes: 18px text, 48px+ tap targets, high contrast.
-   The accent is a placeholder blue until the owner picks one: change --accent / --accent-ink only. */
+   Accent: DEVELOP's orange (#ffac60, the owner's choice). It's pale, so text ON it is near-black
+   (--on-accent), and orange TEXT uses the darker --accent-ink in light mode for AA contrast. */
 :root {
   --canvas: #fcfcfc;
   --surface: #ffffff;
@@ -12,9 +13,9 @@
   --ink: #171717;
   --ink-2: #404040;
   --ink-3: #5c5c66;
-  --accent: #2f5bd3;
-  --accent-ink: #2f5bd3;
-  --on-accent: #ffffff;
+  --accent: #ffac60;
+  --accent-ink: #a3530e;
+  --on-accent: #171717;
   --done: #0f7f72;
   --on-done: #ffffff;
   --danger: #c62a2f;
@@ -30,9 +31,9 @@
     --ink: #ededed;
     --ink-2: #c4c4c4;
     --ink-3: #a8abc4;
-    --accent: #7ea2ff;
-    --accent-ink: #9db8ff;
-    --on-accent: #0b1020;
+    --accent: #ffac60;
+    --accent-ink: #ffac60;
+    --on-accent: #171717;
     --done: #3fd3bd;
     --on-done: #0b1a17;
     --danger: #ff7b7f;
@@ -69,7 +70,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
