@@ -29,7 +29,7 @@ A workout tracker for people around 60 (the owner's dad, father-in-law and frien
 
 ## Data model (Neon Postgres)
 - Better Auth tables: `user`, `session`, `account`, `verification`.
-- `goals(user_id pk, workout_days, cardio_days)`: defaults 3 and 2.
+- `goals(user_id pk, workout_days, cardio_days)`: defaults 6 and 3 (set by the app).
 - `plan_days(user_id, weekday 1-7, lift, cardio, lift_name, cardio_note)`: one row per weekday.
 - `plan_exercises(id, user_id, weekday, position, name, sets, reps)`: the lifting list for a day.
 - `exercise_logs(user_id, log_date, exercise_name, weight, done)`: keyed by name, so history survives plan edits. Saving is an idempotent upsert.

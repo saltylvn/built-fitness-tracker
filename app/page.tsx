@@ -42,7 +42,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
     <div className="space-y-5">
       <TimeZoneSync />
       <header className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold tracking-tight">Built</h1>
+        <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight">
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG */}
+          <img src="/icon.svg" alt="" width={40} height={40} />
+          Built
+        </h1>
         <SignOutButton />
       </header>
       <WeekCard plan={data.plan} progress={data.progress} today={data.today} />

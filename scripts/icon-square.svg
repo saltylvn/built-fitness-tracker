@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Built</title>
+  <rect width="512" height="512" fill="#ffac60"/>
+  <g fill="#171717">
+    <rect x="150" y="236" width="212" height="40" rx="12"/>
+    <rect x="108" y="160" width="58" height="192" rx="18"/>
+    <rect x="346" y="160" width="58" height="192" rx="18"/>
+    <rect x="66" y="196" width="50" height="120" rx="16"/>
+    <rect x="396" y="196" width="50" height="120" rx="16"/>
+  </g>
+</svg>

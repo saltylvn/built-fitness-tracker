@@ -1,32 +1,65 @@
 import type { DayPlan, Plan } from "./schemas";
 
 // The starter plan every new person gets, so the first screen is never empty:
-// full-body lifting Monday, Wednesday and Friday; a 30-minute walk Tuesday and Thursday.
+// Upper Body Monday and Friday, Legs Wednesday (4 machine exercises each, gentle on joints),
+// and a 30-minute walk Tuesday, Thursday and Saturday. Goals match: 6 workout days, 3 cardio days.
 
-const STARTER_EXERCISES = [
+const UPPER_BODY = [
+  { name: "Chest press", sets: 3, reps: "10-12" },
+  { name: "Seated row", sets: 3, reps: "10-12" },
+  { name: "Lat pulldown", sets: 3, reps: "10-12" },
+  { name: "Shoulder press", sets: 2, reps: "10-12" },
+];
+
+const LEGS = [
+  { name: "Leg press", sets: 3, reps: "10-12" },
+  { name: "Leg extension", sets: 3, reps: "10-12" },
+  { name: "Leg curl", sets: 3, reps: "10-12" },
+  { name: "Calf raise", sets: 2, reps: "12-15" },
+];
+
+/** What a day gets when Lifting is turned on and it has no exercises yet. */
+export const STARTER_EXERCISES = [
   { name: "Leg press", sets: 3, reps: "10-12" },
   { name: "Chest press", sets: 3, reps: "10-12" },
   { name: "Seated row", sets: 3, reps: "10-12" },
   { name: "Shoulder press", sets: 2, reps: "10-12" },
 ];
 
-export const DEFAULT_GOALS = { workoutDays: 3, cardioDays: 2 };
+const STARTER_LIFT_DAYS: { weekday: number; name: string; exercises: typeof UPPER_BODY }[] = [
+  { weekday: 1, name: "Upper Body", exercises: UPPER_BODY },
+  { weekday: 3, name: "Legs", exercises: LEGS },
+  { weekday: 5, name: "Upper Body", exercises: UPPER_BODY },
+];
+
+export const DEFAULT_GOALS = { workoutDays: 6, cardioDays: 3 };
 
 export function emptyDay(weekday: number): DayPlan {
   return { weekday, lift: false, cardio: false, liftName: "", cardioNote: "", exercises: [] };
 }
 
+/** Turning Lifting on for a day with no exercises fills it with the 4 starter exercises. */
+export function withLifting(day: DayPlan, lift: boolean): DayPlan {
+  if (!lift || day.exercises.length > 0) return { ...day, lift };
+  return {
+    ...day,
+    lift,
+    liftName: day.liftName || "Full body",
+    exercises: STARTER_EXERCISES.map((e) => ({ ...e })),
+  };
+}
+
 export function defaultPlan(): Plan {
   const days = Array.from({ length: 7 }, (_, i) => emptyDay(i + 1));
-  for (const weekday of [1, 3, 5]) {
+  for (const { weekday, name, exercises } of STARTER_LIFT_DAYS) {
     days[weekday - 1] = {
       ...days[weekday - 1],
       lift: true,
-      liftName: "Full body",
-      exercises: STARTER_EXERCISES.map((e) => ({ ...e })),
+      liftName: name,
+      exercises: exercises.map((e) => ({ ...e })),
     };
   }
-  for (const weekday of [2, 4]) {
+  for (const weekday of [2, 4, 6]) {
     days[weekday - 1] = { ...days[weekday - 1], cardio: true, cardioNote: "Walk 30 minutes" };
   }
   return { goals: { ...DEFAULT_GOALS }, days };

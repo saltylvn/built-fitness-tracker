@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { savePlanAction } from "@/app/actions";
 import type { DayPlan, Plan } from "@/lib/schemas";
 import { WEEKDAYS } from "@/lib/week";
+import { withLifting } from "@/lib/defaults";
 
 function clonePlan(plan: Plan): Plan {
   return structuredClone(plan);
@@ -50,7 +51,7 @@ function DayEditor({ day, name, onChange }: { day: DayPlan; name: string; onChan
         {!day.lift && !day.cardio && <span className="text-ink-3">Rest day</span>}
       </div>
       <div className="flex gap-2">
-        <Toggle on={day.lift} label="Lifting" onChange={(lift) => set({ lift })} />
+        <Toggle on={day.lift} label="Lifting" onChange={(lift) => onChange(withLifting(day, lift))} />
         <Toggle on={day.cardio} label="Cardio" onChange={(cardio) => set({ cardio })} />
       </div>
 
